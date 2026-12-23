@@ -49,7 +49,7 @@
 </p>
 
 <p align="center">
-  <img src="https://github-profile-summary-cards.vercel.app/api/cards/profile-details?username=Chirag314&theme=github_dark&hide_title=true" width="100%" alt="contribution summary" />
+  <img src="https://raw.githubusercontent.com/Chirag314/Chirag314/tetris-output/output/summary.svg" width="100%" alt="contribution summary" />
 </p>
 
 ## 🌌 Contribution Sky
