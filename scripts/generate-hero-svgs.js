@@ -71,11 +71,10 @@ function header() {
   <circle class="d3" cx="360" cy="330" r="230" fill="url(#c)"/>
   ${stars}
   ${edges}${nodes}
-  ${text(48, 96, "Hello, I'm", 18, C.muted)}
-  ${text(46, 154, "Chirag Desai", 58, "url(#name)", 'font-weight="800"')}
-  ${text(48, 192, "Statistical Programming  ×  Applied Machine Learning", 17, C.text, 'font-weight="600"')}
-  <rect x="48" y="212" width="40" height="3" rx="1.5" fill="${C.cyan}"/>
-  ${taglines.map((t, i) => `<g class="rot" style="animation-delay:${i * 4}s">${text(48, 246, "› " + t, 16, C.cyan, `style="font-family:${MONO}"`)}</g>`).join("")}
+  ${text(46, 142, "Chirag Desai", 58, "url(#name)", 'font-weight="800"')}
+  ${text(48, 184, "Statistical Programming  ×  Applied Machine Learning", 17, C.text, 'font-weight="600"')}
+  <rect x="48" y="206" width="40" height="3" rx="1.5" fill="${C.cyan}"/>
+  ${taglines.map((t, i) => `<g class="rot" style="animation-delay:${i * 4}s">${text(48, 242, "› " + t, 16, C.cyan, `style="font-family:${MONO}"`)}</g>`).join("")}
 </g>`);
 }
 
@@ -131,22 +130,34 @@ ${text(x + 26, 186, title, 19, C.text, 'font-weight="700"')}`;
   return svg(W, H, "Highlights: 13+ years in regulated clinical trials, 3 drug approvals, Kaggle Expert, current focus on LLMs and model evaluation.", body);
 }
 
-// ---------- stack: scrolling ticker ----------
+// ---------- stack: scrolling ticker with logos ----------
+// Logos live in assets/icons (Devicon, Simple Icons). Tools without one get initials.
+const TINT = { huggingface: "#e6a800", weightsandbiases: "#111827", linux: "#111827" };
+function icon(file) {
+  let s = fs.readFileSync(`assets/icons/${file}.svg`, "utf-8");
+  if (TINT[file]) s = s.replace("<svg", `<svg fill="${TINT[file]}"`);
+  return `data:image/svg+xml;base64,${Buffer.from(s).toString("base64")}`;
+}
 function stack() {
   const W = 900, rows = [
-    [["Python", "#3b82f6"], ["PyTorch", "#ee4c2c"], ["TensorFlow", "#ff8f00"], ["Scikit-learn", "#f7931e"], ["HuggingFace", "#ffd21e"], ["TorchVision", "#ee4c2c"], ["Jupyter", "#f37626"], ["W&B", "#ffbe00"]],
-    [["SAS", "#3ea0ff"], ["SAS/SQL", "#3ea0ff"], ["SAS/GRAPH", "#3ea0ff"], ["NumPy", "#4dabcf"], ["Pandas", "#8b7cf6"], ["Matplotlib", "#4c9bd6"], ["Seaborn", "#6f9be0"], ["Bokeh", "#de5833"]],
-    [["Docker", "#2496ed"], ["AWS", "#ff9900"], ["Linux", "#fcc624"], ["Git", "#f05032"], ["GitHub", "#c9d1d9"], ["VS Code", "#22a7f2"], ["Kaggle", "#20beff"]],
+    [["Python", "#3b82f6", "python"], ["PyTorch", "#ee4c2c", "pytorch"], ["TensorFlow", "#ff8f00", "tensorflow"], ["Scikit-learn", "#f7931e", "scikitlearn"], ["HuggingFace", "#ffd21e", "huggingface"], ["TorchVision", "#ee4c2c", "pytorch"], ["Jupyter", "#f37626", "jupyter"], ["W&B", "#ffbe00", "weightsandbiases"]],
+    [["SAS", "#0b6bcb", null, "SAS"], ["SAS/SQL", "#0b6bcb", null, "SQL"], ["SAS/GRAPH", "#0b6bcb", null, "GR"], ["NumPy", "#4dabcf", "numpy"], ["Pandas", "#8b7cf6", "pandas"], ["Matplotlib", "#4c9bd6", "matplotlib"], ["Seaborn", "#4c72b0", null, "Sb"], ["Bokeh", "#de5833", null, "Bk"]],
+    [["Docker", "#2496ed", "docker"], ["AWS", "#d97706", null, "AWS"], ["Linux", "#fcc624", "linux"], ["Git", "#f05032", "git"], ["GitHub", "#c9d1d9", "github"], ["VS Code", "#22a7f2", "vscode"], ["Kaggle", "#20beff", "kaggle"]],
   ];
-  const H = rows.length * 52 + 8;
+  const H = rows.length * 64 + 10;
+  const files = [...new Set(rows.flat().map((t) => t[2]).filter(Boolean))];
+  const defs = files.map((f) => `<image id="i-${f}" width="26" height="26" href="${icon(f)}"/>`).join("");
   let css = "", body = "";
   rows.forEach((row, r) => {
     let x = 0;
-    const chips = row.map(([name, color]) => {
-      const tw = Math.round([...name].reduce((a, c) => a + (/[A-Z&]/.test(c) ? 10.6 : /[il /.-]/.test(c) ? 4.8 : 8.6), 0)), w = tw + 48;
-      const s = `<g transform="translate(${x} ${8 + r * 52})"><rect width="${w}" height="38" rx="19" fill="${C.card}" stroke="${C.line}"/>
-<circle cx="20" cy="19" r="5" fill="${color}"/>${text(33, 24, name, 15, C.text, `font-weight="600" textLength="${tw}" lengthAdjust="spacingAndGlyphs"`)}</g>`;
-      x += w + 12;
+    const chips = row.map(([name, color, file, initials]) => {
+      const tw = Math.round([...name].reduce((a, c) => a + (/[A-Z&]/.test(c) ? 10.6 : /[il /.-]/.test(c) ? 4.8 : 8.6), 0)), w = tw + 70;
+      const logo = file
+        ? `<circle cx="25" cy="25" r="19" fill="#fff"/><use href="#i-${file}" x="12" y="12"/>`
+        : `<circle cx="25" cy="25" r="19" fill="${color}"/>${text(25, 29.5, initials, initials.length > 2 ? 12 : 14, "#fff", 'font-weight="800" text-anchor="middle"')}`;
+      const s = `<g transform="translate(${x} ${8 + r * 64})"><rect width="${w}" height="50" rx="25" fill="${C.card}" stroke="${color}" stroke-opacity="0.55"/>
+${logo}${text(53, 31, name, 15, C.text, `font-weight="600" textLength="${tw}" lengthAdjust="spacingAndGlyphs"`)}</g>`;
+      x += w + 14;
       return s;
     }).join("");
     const copies = Math.ceil(W / x) + 1;
@@ -156,6 +167,7 @@ function stack() {
   });
   return svg(W, H, "Tech stack: " + rows.flat().map((t) => t[0]).join(", "), `<style>${css}</style>
 <defs>
+  ${defs}
   <linearGradient id="fade" x1="0" x2="1">
     <stop offset="0" stop-color="#000"/><stop offset="0.09" stop-color="#fff"/><stop offset="0.91" stop-color="#fff"/><stop offset="1" stop-color="#000"/>
   </linearGradient>
@@ -165,8 +177,34 @@ function stack() {
 <g mask="url(#m)">${body}</g>`);
 }
 
+// ---------- footer: moving waves, rising sparks ----------
+function footer() {
+  const W = 900, H = 190;
+  // a wave with period 450, drawn 3 periods wide so a one-period slide loops seamlessly
+  const wave = (y, a) => `M0 ${y}` + `q112.5 ${-a} 225 0t225 0`.repeat(3) + `V${H}H0Z`;
+  const waves = [[104, 34, "#7c3aed", 14, 0.45], [122, 28, "#0891b2", 10, 0.5], [142, 22, "#059669", 7, 0.6]]
+    .map(([y, a, color, dur, op]) => `<path d="${wave(y, a)}" fill="${color}" opacity="${op}" style="animation:slide ${dur}s linear infinite"/>`).join("");
+  const sparks = Array.from({ length: 36 }, (_, i) =>
+    `<circle class="up" cx="${(i * 131 + 17) % W}" cy="${110 + (i * 29) % 60}" r="${1 + (i % 3) * 0.7}" fill="${[C.cyan, C.violet, C.green, "#fff"][i % 4]}" style="animation-delay:-${(i * 0.53).toFixed(2)}s;animation-duration:${5 + (i % 5)}s"/>`).join("");
+  return svg(W, H, "Thanks for visiting. Let's connect.", `
+<style>
+  @keyframes slide{to{transform:translateX(-450px)}}
+  .up{animation:up 6s ease-out infinite;opacity:0}
+  @keyframes up{15%{opacity:.9}to{opacity:0;transform:translateY(-110px)}}
+  .glow{animation:glow 4s ease-in-out infinite}@keyframes glow{50%{opacity:.65}}
+</style>
+<defs><clipPath id="frame"><rect width="${W}" height="${H}" rx="16"/></clipPath></defs>
+<g clip-path="url(#frame)">
+  <rect width="${W}" height="${H}" fill="${C.bg}"/>
+  ${sparks}
+  ${waves}
+  <g class="glow">${text(W / 2, 54, "Thanks for stopping by", 30, C.text, 'font-weight="800" text-anchor="middle"')}</g>
+  ${text(W / 2, 82, "Let's connect on LinkedIn and Kaggle", 16, C.muted, 'text-anchor="middle"')}
+</g>`);
+}
+
 fs.mkdirSync("assets", { recursive: true });
-for (const [name, make] of Object.entries({ header, highlights, stack })) {
+for (const [name, make] of Object.entries({ header, highlights, stack, footer })) {
   fs.writeFileSync(`assets/${name}.svg`, make(), "utf-8");
   console.log(`Wrote assets/${name}.svg`);
 }

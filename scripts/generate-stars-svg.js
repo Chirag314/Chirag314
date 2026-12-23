@@ -1,10 +1,8 @@
 import fs from "fs";
-import { Octokit } from "@octokit/rest";
 
 const username = process.env.GITHUB_USERNAME;
 const token = process.env.GITHUB_TOKEN;
 if (!username) throw new Error("GITHUB_USERNAME missing");
-const octokit = new Octokit({ auth: token });
 
 async function fetchContribWeeks() {
   const to = new Date();
@@ -23,12 +21,14 @@ async function fetchContribWeeks() {
       }
     }
   `;
-  const res = await octokit.graphql(query, {
-    login: username,
-    from: from.toISOString(),
-    to: to.toISOString(),
+  const res = await fetch("https://api.github.com/graphql", {
+    method: "POST",
+    headers: { Authorization: `bearer ${token}`, "User-Agent": "profile-svg" },
+    body: JSON.stringify({ query, variables: { login: username, from: from.toISOString(), to: to.toISOString() } }),
   });
-  return res.user.contributionsCollection.contributionCalendar.weeks;
+  const json = await res.json();
+  if (!res.ok || json.errors) throw new Error(`GraphQL failed: ${res.status} ${JSON.stringify(json.errors ?? json.message)}`);
+  return json.data.user.contributionsCollection.contributionCalendar.weeks;
 }
 
 function hashString(s) {
@@ -108,7 +108,7 @@ function bucketLevel(c) {
 }
 
 // Star visual config per level
-const STAR_COLOR   = ["none", "#3d6e9e", "#7ab3e0", "#c0dbf5", "#ffffff"];
+const STAR_COLOR   = ["none", "#38bdf8", "#34d399", "#c4b5fd", "#fde68a"];
 const STAR_RADIUS  = [0, 1.6, 2.2, 3.0, 4.0];
 const STAR_OPACITY = [0, 0.55, 0.72, 0.88, 1.0];
 const STAR_FILTER  = ["", "", "url(#glow1)", "url(#glow2)", "url(#glow3)"];
@@ -126,9 +126,9 @@ function renderSvg({ grid, W, H, monthStarts, totalYear, last7, last30, seed }) 
   const gridY0 = pad + topLabelH;
 
   // Timing constants
-  const STAGGER    = 0.045;  // seconds between successive star appearances
+  const STAGGER    = 0.02;   // seconds between successive star appearances
   const APPEAR_DUR = 0.55;   // twinkle-in duration
-  const POST_BUILD = 2.0;    // pause after sky is full
+  const POST_BUILD = 9.0;    // pause after sky is full
   const FLASH_DUR  = 1.8;    // two-flash window
   const RESET_FADE = 0.6;
 
@@ -176,14 +176,14 @@ function renderSvg({ grid, W, H, monthStarts, totalYear, last7, last30, seed }) 
   let monthLabels = "";
   for (const m of monthStarts) {
     const x = gridX0 + m.x * (cell + gap);
-    monthLabels += `<text x="${x}" y="${pad + 14}" fill="#3a5570"
+    monthLabels += `<text x="${x}" y="${pad + 14}" fill="#8fa8c8"
       font-family="ui-sans-serif,system-ui" font-size="11">${m.label}</text>\n`;
   }
 
   // Weekday labels
   const dayLabel = (label, row) => {
     const y = gridY0 + row * (cell + gap) + cell - 2;
-    return `<text x="${pad + leftLabelW - 6}" y="${y}" fill="#3a5570"
+    return `<text x="${pad + leftLabelW - 6}" y="${y}" fill="#8fa8c8"
       font-family="ui-sans-serif,system-ui" font-size="11" text-anchor="end">${label}</text>\n`;
   };
   const weekdayLabels = dayLabel("Mon", 1) + dayLabel("Wed", 3) + dayLabel("Fri", 5);
@@ -227,7 +227,8 @@ function renderSvg({ grid, W, H, monthStarts, totalYear, last7, last30, seed }) 
         dur="${cycleDur.toFixed(3)}s" repeatCount="indefinite"
         values="${opVals}" keyTimes="${ktimes}" fill="remove"/>`;
 
-      stars += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${color}" ${filter ? `filter="${filter}"` : ""} opacity="0">${anim}</circle>\n`;
+      stars += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${color}" opacity="0.5"/>\n`;
+      stars += `<g class="breathe" style="animation-delay:-${((x * 0.17 + y * 0.31) % 2.6).toFixed(2)}s"><circle cx="${cx}" cy="${cy}" r="${r}" fill="${color}" ${filter ? `filter="${filter}"` : ""} opacity="0">${anim}</circle></g>\n`;
 
       // Cross spikes for level-4 stars
       if (lvl === 4) {
@@ -242,6 +243,43 @@ function renderSvg({ grid, W, H, monthStarts, totalYear, last7, last30, seed }) 
       }
     }
   }
+
+  // Living backdrop: aurora, twinkling field stars, constellation, moon, rocket
+  const bgRng = mulberry32((seed + 4242) >>> 0);
+  const aurora = [["#7c3aed", 0.12, 0.2, 16], ["#0891b2", 0.55, 0.9, 21], ["#059669", 0.9, 0.3, 26]].map(([color, fx, fy, dur], i) =>
+    `<radialGradient id="au${i}"><stop offset="0" stop-color="${color}" stop-opacity="0.5"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient>
+    <ellipse cx="${(width * fx).toFixed(0)}" cy="${(height * fy).toFixed(0)}" rx="240" ry="110" fill="url(#au${i})"
+      style="animation:drift ${dur}s ease-in-out infinite alternate${i % 2 ? "-reverse" : ""}"/>`).join("");
+  const field = Array.from({ length: 110 }, () =>
+    `<circle class="tw" cx="${(bgRng() * width).toFixed(1)}" cy="${(bgRng() * height).toFixed(1)}" r="${(0.4 + bgRng() * 0.9).toFixed(2)}" fill="#cfe3ff"
+      style="animation-delay:-${(bgRng() * 5).toFixed(2)}s;animation-duration:${(2 + bgRng() * 4).toFixed(2)}s"/>`).join("");
+
+  const busiest = [];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (grid[y][x] > 0) busiest.push({ x, y, c: grid[y][x] });
+  const points = busiest.sort((a, b) => b.c - a.c).slice(0, 12).sort((a, b) => a.x - b.x)
+    .map((d) => `${gridX0 + d.x * (cell + gap) + cell / 2},${gridY0 + d.y * (cell + gap) + cell / 2}`).join(" ");
+  const constellation = `<polyline class="con" points="${points}" pathLength="100" fill="none" stroke="#67e8f9" stroke-width="0.8" stroke-linejoin="round"/>`;
+
+  const moon = `<mask id="crescent"><circle cx="0" cy="0" r="11" fill="#fff"/><circle cx="5" cy="-4" r="10" fill="#000"/></mask>
+    <g transform="translate(${pad + 10} ${height - 24})"><g class="bob"><circle r="11" fill="#fde68a" mask="url(#crescent)"/></g></g>`;
+  const rocket = `<g class="fly"><g transform="translate(0 ${pad - 2})">
+    <path class="flame" d="M-9 -2.5L-20 0L-9 2.5Z" fill="#fb923c"/>
+    <path d="M-9 -4H3Q11 -3 14 0Q11 3 3 4H-9Z" fill="#e2e8f0"/>
+    <path d="M-9 -4L-13 -8L-3 -4ZM-9 4L-13 8L-3 4Z" fill="#f43f5e"/>
+    <circle cx="3" cy="0" r="2" fill="#22d3ee"/></g></g>`;
+
+  const live = `<style>
+    .tw{animation:tw 3s ease-in-out infinite;opacity:.15}@keyframes tw{50%{opacity:.95}}
+    @keyframes drift{to{transform:translate(90px,24px)}}
+    .con{stroke-dasharray:100;animation:con 14s ease-in-out infinite}
+    @keyframes con{0%{stroke-dashoffset:100;opacity:.6}45%,80%{stroke-dashoffset:0;opacity:.6}100%{stroke-dashoffset:0;opacity:0}}
+    .bob{animation:bob 6s ease-in-out infinite alternate}@keyframes bob{to{transform:translateY(-5px)}}
+    .fly{animation:fly 13s linear infinite}
+    @keyframes fly{0%{transform:translateX(-30px)}70%,100%{transform:translateX(${width + 30}px)}}
+    .flame{transform-box:fill-box;transform-origin:right;animation:flame .25s ease-in-out infinite alternate}
+    @keyframes flame{to{transform:scaleX(.5)}}
+    .breathe{animation:breathe 2.6s ease-in-out infinite}@keyframes breathe{50%{opacity:.45}}
+  </style>`;
 
   // Comets — random streaks during the build/hold phase
   const N_COMETS = 5;
@@ -326,29 +364,35 @@ function renderSvg({ grid, W, H, monthStarts, totalYear, last7, last30, seed }) 
       fill="${STAR_COLOR[lvl]}" opacity="${STAR_OPACITY[lvl]}" ${STAR_FILTER[lvl] ? `filter="${STAR_FILTER[lvl]}"` : ""}/>`;
   }).join("\n");
 
-  const stats = `<text x="${gridX0}" y="${legendY + 2}" fill="#4a6a8a"
+  const stats = `<text x="${gridX0}" y="${legendY + 2}" fill="#b4c6e0"
     font-family="ui-sans-serif,system-ui" font-size="11">
     ${totalYear} contributions in the last year • 7d: ${last7} • 30d: ${last30}
   </text>`;
 
   const legend = `
     <text x="${legendXRight - 4 * 22 - 4}" y="${legendY + 2}"
-      fill="#3a5570" font-family="ui-sans-serif,system-ui" font-size="11" text-anchor="end">Dim</text>
+      fill="#8fa8c8" font-family="ui-sans-serif,system-ui" font-size="11" text-anchor="end">Dim</text>
     ${legendCircles}
     <text x="${legendXRight + 2}" y="${legendY + 2}"
-      fill="#3a5570" font-family="ui-sans-serif,system-ui" font-size="11">Bright</text>`;
+      fill="#8fa8c8" font-family="ui-sans-serif,system-ui" font-size="11">Bright</text>`;
 
   return `<svg xmlns="http://www.w3.org/2000/svg"
      width="${INTRINSIC_W}" height="${INTRINSIC_H}"
      viewBox="0 0 ${width} ${height}"
      preserveAspectRatio="xMidYMid meet">
   ${defs}
+  ${live}
   <rect x="0" y="0" width="${width}" height="${height}" fill="url(#skyBg)"/>
+  ${aurora}
+  ${field}
+  ${constellation}
   ${monthLabels}
   ${weekdayLabels}
   ${stars}
   ${comets}
   ${flash}
+  ${moon}
+  ${rocket}
   ${stats}
   ${legend}
 </svg>`.trim();
