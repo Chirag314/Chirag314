@@ -319,7 +319,7 @@ function renderSvg({ grid, W, H, monthStarts, totalYear, last7, last30, seed }) 
 
   // HUD
   const legendY = gridY0 + wellH + 26;
-  const legendXRight = gridX0 + wellW;
+  const legendXRight = gridX0 + wellW - 40; // room for the "Bright" label
   const legendCircles = [1, 2, 3, 4].map((lvl, i) => {
     const lx = legendXRight - (4 - i) * 22 + 8;
     return `<circle cx="${lx}" cy="${legendY - 4}" r="${STAR_RADIUS[lvl]}"
