@@ -52,27 +52,10 @@
   <img src="https://raw.githubusercontent.com/Chirag314/Chirag314/tetris-output/output/summary.svg" width="100%" alt="contribution summary" />
 </p>
 
-## 🌌 Contribution Sky
-
-
-<p align="center">
-  <img
-    src="https://raw.githubusercontent.com/Chirag314/Chirag314/tetris-output/output/tetris.svg"
-    width="100%"
-    alt="Contribution Tetris"
-  />
-</p>
-
 ## 🏙️ Contribution City
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/Chirag314/Chirag314/tetris-output/output/map-skyline.svg" width="100%" alt="contribution skyline" />
-</p>
-
-## 🧱 Contribution Tetris
-
-<p align="center">
-  <img src="https://raw.githubusercontent.com/Chirag314/Chirag314/tetris-output/output/map-tetris.svg" width="100%" alt="contribution Tetris" />
 </p>
 
 <p align="center">

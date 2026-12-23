@@ -38,7 +38,11 @@ const SHADES = [
 ];
 const level = (c) => (c <= 2 ? 0 : c <= 5 ? 1 : c <= 9 ? 2 : 3);
 
-let ground = "", city = "", months = "", lastMonthX = -9;
+// one shared cycle (seconds): weeks rise left to right, the city holds, then fades
+const CYCLE = 40, STEP = 0.32, GROW = 1.6, FADE_AT = 37;
+const pct = (s) => ((s / CYCLE) * 100).toFixed(2) + "%";
+
+let ground = "", city = "", rises = "", months = "", lastMonthX = -9;
 cal.weeks.forEach((week, x) => {
   const month = week.contributionDays[0].date.slice(5, 7);
   if (x && month !== cal.weeks[x - 1].contributionDays[0].date.slice(5, 7) && x - lastMonthX >= 4) {
@@ -64,7 +68,9 @@ cal.weeks.forEach((week, x) => {
     t += poly([pt(x, y, h), pt(a, y, h), pt(a, b, h), pt(x, b, h)], "#fff", `class="scan" style="animation-delay:${(x * 0.09).toFixed(2)}s"`);
     towers += `<g>${t}</g>`;
   });
-  city += `<g class="rise" style="animation-delay:${(x * 0.04).toFixed(2)}s">${towers}</g>`;
+  const start = 0.5 + x * STEP;
+  rises += `.r${x}{animation:r${x} ${CYCLE}s ease-out infinite}@keyframes r${x}{0%,${pct(start)}{transform:scaleY(0);opacity:0}${pct(start + GROW)},${pct(FADE_AT)}{transform:none;opacity:1}${pct(FADE_AT + 2)},100%{transform:none;opacity:0}}\n`;
+  city += `<g class="rise r${x}">${towers}</g>`;
 });
 
 const stars = Array.from({ length: 90 }, (_, i) =>
@@ -76,9 +82,8 @@ const cars = [["#fb7185", 0], ["#fde68a", 3], ["#67e8f9", 6]].map(([color, delay
 
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Contribution skyline: ${cal.totalContributions} contributions in the last year">
 <style>
-  .rise{transform-box:fill-box;transform-origin:bottom;animation:rise 18s ease-out infinite both}
-  @keyframes rise{0%{transform:scaleY(.04);opacity:.3}9%,94%{transform:none;opacity:1}100%{transform:scaleY(.04);opacity:.3}}
-  .win{animation:win 4s steps(1) infinite}@keyframes win{40%{opacity:.15}70%{opacity:.85}}
+  .rise{transform-box:fill-box;transform-origin:bottom}
+  ${rises}  .win{animation:win 4s steps(1) infinite}@keyframes win{40%{opacity:.15}70%{opacity:.85}}
   .scan{opacity:0;animation:scan 9s ease-in-out infinite}@keyframes scan{6%{opacity:.75}14%,100%{opacity:0}}
   .tw{animation:tw 4s ease-in-out infinite;opacity:.2}@keyframes tw{50%{opacity:.9}}
   .beam{transform-box:fill-box;transform-origin:50% 100%;animation:beam 8s ease-in-out infinite alternate}
