@@ -44,6 +44,9 @@ jobs:
           python -c "import xml.etree.ElementTree as ET; ET.parse('output/activity.svg')"
           node scripts/generate-summary-svg.js
           python -c "import xml.etree.ElementTree as ET; ET.parse('output/summary.svg')"
+          node scripts/generate-map-skyline-svg.js
+          node scripts/generate-map-tetris-svg.js
+          python -c "import xml.etree.ElementTree as ET; [ET.parse(f'output/map-{n}.svg') for n in ('skyline','tetris')]"
 
       - name: Publish to tetris-output branch
         run: |
@@ -68,10 +71,10 @@ jobs:
           fi
 
           mkdir -p /tmp/out/output
-          cp -f output/tetris.svg output/activity.svg output/summary.svg /tmp/out/output/
+          cp -f output/tetris.svg output/activity.svg output/summary.svg output/map-skyline.svg output/map-tetris.svg /tmp/out/output/
 
           cd /tmp/out
-          git add output/tetris.svg output/activity.svg output/summary.svg
+          git add output/tetris.svg output/activity.svg output/summary.svg output/map-skyline.svg output/map-tetris.svg
           git commit -m "chore: update tetris svg [skip ci]" || echo "No changes to commit"
           git push origin tetris-output
         env:

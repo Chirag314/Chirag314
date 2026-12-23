@@ -63,6 +63,18 @@
   />
 </p>
 
+## 🏙️ Contribution City
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Chirag314/Chirag314/tetris-output/output/map-skyline.svg" width="100%" alt="contribution skyline" />
+</p>
+
+## 🧱 Contribution Tetris
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Chirag314/Chirag314/tetris-output/output/map-tetris.svg" width="100%" alt="contribution Tetris" />
+</p>
+
 <p align="center">
   <img src="assets/footer.svg" width="100%" alt="Thanks for stopping by. Let's connect on LinkedIn and Kaggle." />
 </p>
